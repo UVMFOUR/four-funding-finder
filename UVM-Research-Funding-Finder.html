@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UVM Undergraduate Research Funding Finder | FOUR</title>
+<style>
+  :root {
+    --fg: #1f2421; --muted: #5b625e; --bg: #ffffff; --panel: #f6f7f5; --line: #d9ddd8;
+    --accent: #154734; --accent-soft: #e3ece7; --warn: #8a5a00; --warn-bg: #fff7e6; --ok: #1c6b3a;
+    --radius: 8px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 24px 20px 48px; display: flex; flex-direction: column; gap: 24px; }
+  h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 400; font-size: 2rem; margin: 0; color: var(--accent); }
+  h2 { font-size: 1.15rem; margin: 0 0 4px; }
+  .lede { color: var(--muted); margin: 6px 0 0; max-width: 75ch; }
+  .lede b { color: var(--fg); }
+  .disclaimer { margin: 14px 0 0; padding: 10px 14px; background: var(--warn-bg); border: 1px solid #e8c98a; border-left: 5px solid var(--warn); border-radius: var(--radius); font-size: .92rem; max-width: 95ch; }
+  .disclaimer strong { color: var(--warn); }
+  a { color: var(--accent); }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
+  .tile-label { font-size: .85rem; color: var(--muted); }
+  .tile-num { font-family: Georgia, serif; font-size: 2rem; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
+  .sub { font-size: .85rem; color: var(--muted); margin: 0 0 12px; }
+  .bars { display: flex; flex-direction: column; gap: 10px; }
+  .bar-row { display: grid; grid-template-columns: 170px 1fr; align-items: center; gap: 10px; cursor: pointer; background: none; border: 0; padding: 0; font: inherit; color: inherit; text-align: left; }
+  .bar-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .bar-label { font-size: .88rem; }
+  .bar-track { position: relative; height: 26px; }
+  .bar-fill { height: 100%; background: var(--accent); border-radius: 4px; min-width: 2px; }
+  .bar-row.dim .bar-fill { background: #b9c4bd; }
+  .bar-val { position: absolute; top: 3px; font-size: .88rem; font-variant-numeric: tabular-nums; }
+  .next { list-style: none; margin: 0; padding: 0; }
+  .next li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .next li:last-child { border-bottom: 0; }
+  .when { color: var(--muted); font-size: .85rem; white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
+  .when.warn { color: var(--warn); }
+  .help { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; background: var(--accent-soft); border: 1px solid var(--line); border-left: 5px solid var(--accent); border-radius: var(--radius); padding: 16px; }
+  .help p { margin: 0 0 6px; }
+  .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; align-items: end; margin-top: 8px; }
+  .filters label { display: flex; flex-direction: column; gap: 4px; font-size: .82rem; color: var(--muted); }
+  .filters select, .filters input, .btn { font: inherit; font-size: .95rem; color: var(--fg); background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; width: 100%; }
+  .btn { cursor: pointer; width: auto; }
+  .count { font-size: .85rem; color: var(--muted); margin: 12px 0 8px; }
+  .tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); }
+  table { width: 100%; border-collapse: collapse; min-width: 1250px; font-size: .92rem; background: #fff; }
+  th { text-align: left; font-size: .8rem; color: var(--muted); font-weight: 600; padding: 8px 10px; border-bottom: 1px solid var(--line); background: var(--panel); position: sticky; top: 0; white-space: nowrap; }
+  td { vertical-align: top; padding: 10px; border-bottom: 1px solid var(--line); }
+  tr:last-child td { border-bottom: 0; }
+  td.name { min-width: 210px; font-weight: 600; }
+  td.apply { min-width: 170px; }
+  td.elig { min-width: 240px; font-size: .85rem; color: var(--muted); }
+  td.contact { min-width: 190px; font-size: .85rem; word-break: break-word; }
+  .note { display: block; font-weight: 400; color: var(--muted); font-size: .8rem; margin-top: 3px; }
+  .pill { display: inline-block; font-size: .78rem; border: 1px solid var(--line); border-radius: 999px; padding: 0 8px; margin: 0 4px 4px 0; white-space: nowrap; color: var(--fg); background: #fff; }
+  .badge { display: inline-block; margin-top: 4px; font-size: .78rem; border-radius: 999px; padding: 0 8px; border: 1px solid currentColor; white-space: nowrap; }
+  .ok { color: var(--ok); } .warn { color: var(--warn); } .muted { color: var(--muted); }
+  .link { display: inline-block; white-space: nowrap; font-size: .82rem; border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px; margin: 0 4px 4px 0; text-decoration: none; background: #fff; }
+  .link.primary { border-color: var(--accent); background: var(--accent); color: #fff; font-weight: 600; }
+  details { font-size: .88rem; color: var(--muted); }
+  details summary { cursor: pointer; }
+  details li, details p { max-width: 90ch; }
+  .footer { font-size: .8rem; color: var(--muted); }
+  @media (max-width: 520px) { .bar-row { grid-template-columns: 1fr; gap: 2px; } h1 { font-size: 1.6rem; } }
+  @media print {
+    .filters, .btn { display: none; }
+    .tablewrap { overflow: visible; border: 0; }
+    table { min-width: 0; font-size: .75rem; }
+    th { position: static; }
+    .link::after { content: " " attr(href); font-weight: 400; word-break: break-all; white-space: normal; }
+    .link.primary { background: none; color: var(--fg); }
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <h1>UVM Undergraduate Research Funding Finder</h1>
+    <p class="lede" id="lede"></p>
+    <p class="disclaimer"><strong>Please verify before you apply.</strong> This dashboard was compiled with the assistance of AI from public UVM web pages and may contain errors or outdated information. Always confirm amounts, deadlines, eligibility, and application links on the official program page or with the listed contact before applying or advising students. Questions about this dashboard: <a href="mailto:FOUR@uvm.edu">FOUR@uvm.edu</a>.</p>
+  </header>
+
+  <section class="tiles" aria-label="Summary counts">
+    <div class="card"><div class="tile-label">All opportunities</div><div class="tile-num" id="t-total"></div></div>
+    <div class="card"><div class="tile-label">Summer only</div><div class="tile-num" id="t-summer"></div></div>
+    <div class="card"><div class="tile-label">Academic year only</div><div class="tile-num" id="t-ay"></div></div>
+    <div class="card"><div class="tile-label">Summer + academic year</div><div class="tile-num" id="t-both"></div></div>
+    <div class="card"><div class="tile-label">Rolling (apply anytime)</div><div class="tile-num" id="t-rolling"></div></div>
+  </section>
+
+  <section class="two">
+    <div class="card">
+      <h2>What the funding is for</h2>
+      <p class="sub">Opportunities by purpose (some count under more than one). Click a bar to filter the table.</p>
+      <div class="bars" id="bars" role="group" aria-label="Filter by purpose"></div>
+    </div>
+    <div class="card">
+      <h2>Upcoming fixed deadlines</h2>
+      <p class="sub">Soonest first. Dates marked "2026 date" are last year's; confirm before applying.</p>
+      <ul class="next" id="next"></ul>
+    </div>
+  </section>
+
+  <section class="help">
+    <div>
+      <h2>Not sure where to start?</h2>
+      <p class="sub" style="margin:0">FOUR advisors can help you find the right award and answer questions about the application process. Securing a faculty sponsor is the student's responsibility.</p>
+    </div>
+    <div>
+      <p><strong>Drop-in hours</strong> (University Heights South, Suite 009): Mon 12&ndash;3, Tue 1&ndash;4, Wed 1&ndash;4. Hours can change; check the contact page.</p>
+      <p><strong>Appointments:</strong> email <a href="mailto:FOUR@uvm.edu">FOUR@uvm.edu</a>. <a href="https://www.uvm.edu/honorscollege/four/contact-four" target="_blank" rel="noopener">Contact FOUR page &#8599;</a></p>
+    </div>
+  </section>
+
+  <section class="card" id="finder">
+    <h2>Find funding</h2>
+    <div class="filters">
+      <label>Search<input id="f-q" type="search" placeholder="Name, funder, eligibility&hellip;"></label>
+      <label>Who can apply
+        <select id="f-open">
+          <option value="">Any student</option>
+          <option value="All">Open to all UVM undergrads</option>
+          <option value="CAS">I'm in Arts &amp; Sciences (CAS)</option>
+          <option value="CEMS">I'm in Engineering &amp; Math Sciences (CEMS)</option>
+          <option value="CALS">I'm in Agriculture &amp; Life Sciences (CALS)</option>
+          <option value="Rubenstein">I'm in the Rubenstein School</option>
+          <option value="Honors College">I'm in the Honors College</option>
+          <option value="Other">Other college (Grossman, CNHS, CESS, etc.)</option>
+        </select>
+      </label>
+      <label>Requirements
+        <select id="f-restr">
+          <option value="">Any requirements</option>
+          <option value="no-sponsor">No faculty sponsor required</option>
+          <option value="no-gpa">No GPA minimum</option>
+          <option value="no-cit">Open to non-U.S. citizens</option>
+        </select>
+      </label>
+      <label>When
+        <select id="f-term">
+          <option value="">Any time</option>
+          <option value="summer-only">Summer only</option>
+          <option value="ay-only">Academic year only</option>
+          <option value="both">Summer + academic year</option>
+          <option value="any-summer">Includes summer</option>
+          <option value="any-ay">Includes academic year</option>
+        </select>
+      </label>
+      <label>Purpose
+        <select id="f-purpose">
+          <option value="">Any purpose</option>
+          <option>Research</option>
+          <option>Experiential/Internship</option>
+          <option>Community outreach</option>
+          <option>Travel/Presentation</option>
+        </select>
+      </label>
+      <label>Funder type
+        <select id="f-ftype">
+          <option value="">Any funder type</option>
+          <option>FOUR (central)</option>
+          <option>College</option>
+          <option>Department</option>
+          <option>Institute/Center</option>
+          <option>Donor-funded</option>
+          <option>Career Center</option>
+          <option>External agency at UVM</option>
+        </select>
+      </label>
+      <label>Funder<select id="f-funder"><option value="">Any funder</option></select></label>
+      <label>Deadline status
+        <select id="f-status">
+          <option value="">Any status</option>
+          <option>Confirmed 2027</option>
+          <option>Recurring annual date</option>
+          <option>2026 date; 2027 not posted</option>
+          <option>Rolling</option>
+          <option>Varies</option>
+          <option>Not posted</option>
+        </select>
+      </label>
+      <label>Sort by
+        <select id="f-sort">
+          <option value="deadline">Deadline (soonest first)</option>
+          <option value="amount">Max amount (highest first)</option>
+          <option value="name">Name (A&ndash;Z)</option>
+          <option value="funder">Funder (A&ndash;Z)</option>
+        </select>
+      </label>
+      <button class="btn" id="f-reset" type="button">Clear filters</button>
+    </div>
+    <p class="count" id="count" aria-live="polite"></p>
+    <div class="tablewrap">
+      <table>
+        <thead><tr>
+          <th scope="col">Opportunity</th><th scope="col">Apply / Info</th><th scope="col">When</th><th scope="col">Purpose</th>
+          <th scope="col">Amount</th><th scope="col">Deadline</th><th scope="col">Funder</th><th scope="col">Eligibility</th><th scope="col">Questions? Contact</th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <details>
+    <summary>About this data</summary>
+    <p>Compiled with AI assistance in December 2026 from public uvm.edu pages (FOUR, SURF, CAS, CALS, CEMS, Rubenstein, Career Center, Gund, Humanities Center, Cancer Center, Environmental Program, Space Grant). Only UVM-internal or UVM-administered funding open to undergraduates is included; external programs (NSF REUs, NIH, etc.) and merit/need scholarships are not.</p>
+    <ul>
+      <li>"Confirmed 2027": the program page posts a 2027 date. "Recurring annual date": the page lists a fixed month/day with no year. "2026 date": last cycle's deadline; 2027 not yet posted.</li>
+      <li>"Max amount" sorting uses the largest stated dollar figure; programs with no posted amount sort last.</li>
+      <li>SURF sub-awards share one common application; students may hold at most two major FOUR awards ($4k+) during their undergraduate career.</li>
+      <li>"Faculty sponsor required", "GPA" and "U.S. citizens only" tags come from each program's page. If a page doesn't mention a requirement, no tag is shown, but that doesn't mean the requirement doesn't exist.</li>
+      <li>Not included: Jean S. Garvin Fellowship (for Vermont educators), Parsons Fund (page outdated), Vermont Legislative Research Service and SESP (not funding awards), CAS Communities of Practice (amount and status unconfirmed). The Honors College Career Development Award is folded into the UVM Summer Internship Scholarship (same application), and the three Chemistry funds are combined into one entry.</li>
+      <li><strong>For faculty:</strong> the UVM Humanities Center Undergraduate Research Assistantship (up to $1,500) lets faculty hire an undergraduate research assistant. Faculty apply, not students: <a href="https://www.uvm.edu/humanitiescenter/undergraduate-research-assistantship" target="_blank" rel="noopener">Humanities Center page &#8599;</a>, Humanities.Center@uvm.edu.</li>
+    </ul>
+  </details>
+  <p class="footer">Data as of December 8, 2026. Office of Fellowships, Opportunities &amp; Undergraduate Research (FOUR), University of Vermont.</p>
+</main>
+
+<script id="data" type="application/json">{"rows": [{"id": "four-mini", "name": "FOUR Mini Grant", "funder": "FOUR", "funder_type": "FOUR (central)", "term": "Academic year", "purpose": "Research", "amount": "Avg ~$500 (can be higher with justification)", "amount_max": 500, "deadline": "Rolling: opens Jul 1, reviewed monthly until funds run out", "deadline_sort": null, "deadline_status": "Rolling", "eligibility": "Any UVM undergrad; UVM faculty sponsor; itemized budget; ethics/safety training", "link": "https://www.uvm.edu/honorscollege/four/four-undergraduate-research-funding", "notes": "Research expenses only: no stipends, tuition, or course costs", "apply_url": "https://submit.uvm.edu/#freeformCompetitionDetail/2021479", "how_to_apply": "FOUR Mini Grant form (submit.uvm.edu)", "contact": "FOUR office", "contact_email": "FOUR@uvm.edu", "open_to": "All", "sponsor_required": "Yes", "gpa_min": "", "citizenship_required": "No", "last_checked": "Dec 7, 2026 (AI-compiled; not yet staff-verified)"}, {"id": "four-travel", "name": "FOUR Travel/Presentation Award", "funder": "FOUR", "funder_type": "FOUR (central)", "term": "Academic year", "purpose": "Travel/Presentation", "amount": "Avg $700 domestic / $1,100 international", "amount_max": 1100, "deadline": "Rolling: opens Jul 1, usually depleted by late March", "deadline_sort": null, "deadline_status": "Rolling", "eligibility": "Faculty sponsor + proof of accepted presentation; intl travel registered in GoAbroad 6+ wks ahead", "link": "https://www.uvm.edu/honorscollege/four/four-undergraduate-research-funding", "notes": "Can sometimes cover publication fees", "apply_url": "https://submit.uvm.edu/#freeformCompetitionDetail/2021507", "how_to_apply": "FOUR Travel/Presentation form (submit.uvm.edu)", "contact": "FOUR office", "contact_email": "FOUR@uvm.edu", "open_to": "All", "sponsor_required": "Yes", "gpa_min": "", "citizenship_required": "No", "last_checked": "Dec 7, 2026 (AI-compiled; not yet staff-verified)"}, {"id": "plhc-thesis", "name": "Honors College Thesis Mini-Grant", "funder": "Patrick Leahy Honors College (reviewed by FOUR)", "funder_type": "College", "term": "Academic year", "purpose": "Research", "amount": "Up to $300 (larger requests roll into a FOUR Mini Grant)", "amount_max": 300, "deadline": "Rolling, year-round", "deadline_sort": null, "deadline_status": "Rolling", "eligibility": "PLHC students with approved thesis proposal and UVM faculty mentor", "link": "https://www.uvm.edu/honorscollege/thesis-mini-grants", "notes": "Funds must be spent by June 30; present at Student Research Conference", "apply_url": "https://submit.uvm.edu/#freeformCompetitionDetail/2021479", "how_to_apply": "Uses the FOUR Mini Grant form; mark Honors thesis", "contact": "FOUR office (mini-grants); Honors College: Honors.College@uvm.edu", "contact_email": "FOUR@uvm.edu", "open_to": "Honors College", "sponsor_required": "Yes", "gpa_min": "", "citizenship_required": "No", "last_checked": "Dec 7, 2026 (AI-compiled; not yet staff-verified)"}, {"id": "surf-sra", "name": "SURF: FOUR Summer Research Award (SRA)", "funder": "FOUR", "funder_type": "FOUR (central)", "term": "Summer", "purpose": "Research", "amount": "$4,500 stipend + up to $500 expenses", "amount_max": 5000, "deadline": "Mar 5, 2027 (SURF common app; opens Jan 11, 2027)", "deadline_sort": "2027-03-05", "deadline_status": "Confirmed 2027", "eligibility": "Any UVM undergrad, any major; 20 awards; ~3.0 GPA competitive; summer course enrollment", "link": "https://www.uvm.edu/honorscollege/four/summer-undergraduate-research-fellowship-surf-program", "notes": "Largest SURF pool; Max two major FOUR awards ($4k+) per undergrad career", "apply_url": "https://submit.uvm.edu/#freeformCompetitionDetail/2044017", "how_to_apply": "SURF 2027 common application (submit.uvm.edu)", "contact": "FOUR office", "contact_email": "FOUR@uvm.edu", "open_to": "All", "sponsor_required": "Yes", "gpa_min": "", "citizenship_required": "No", "last_checked": "Dec 7, 2026 (AI-compiled; not yet staff-verified)"}, {"id": "surf-brennan", "name": "SURF: Brennan Summer Research Fellowship", "funder": "Brennan family (alumni gift), via FOUR", "funder_type": "Donor-funded", "term": "Summer", "purpose": "Research", "amount": "$4,500 stipend + $500 expenses, plus national conference travel eligibility", "amount_max": 5000, "deadline": "Mar 5, 2027 (SURF common app; opens Jan 11, 2027)", "deadline_sort": "2027-03-05", "deadline_status": "Confirmed 2027", "eligibility": "Top 4-5 SURF applicants; open to all colleges", "link": "https://www.uvm.edu/honorscollege/four/brennan-summer-research-fellowship-fund", "notes": "Selected from overall SURF pool; Max two major FOUR awards ($4k+) per undergrad career", "apply_url": "https://submit.uvm.edu/#freeformCompetitionDetail/2044017", "how_to_apply": "SURF 2027 common application (submit.uvm.edu)", "contact": "FOUR office", "contact_email": "FOUR@uvm.edu", "open_to": "All", "sponsor_required": "Yes", "gpa_min": "", "citizenship_required": "No", "last_checked": "Dec 7, 2026 (AI-compiled; not yet staff-verified)"}, {"id": "surf-reidel", "name": "SURF: Carl Reidel Summer Award", "funder": "Dr. Carl Reidel (gift), via FOUR", "funder_type": "Donor-funded", "term": "Summer", "purpose": "Research", "amount": "$4,500 stipend + up to $500 expenses", "amount_max": 5000, "deadline": "Mar 5, 2027 (SURF common app; opens Jan 11, 2027)", "deadline_sort": "2027-03-05", "deadline_status": "Confirmed 2027", "eligibility": "Honors College student; environmental challenges, any discipline; 1 award", "link": "https://www.uvm.edu/honorscollege/four/carl-reidel-scholarship-fund", "notes": "Max two major FOUR awards ($4k+) per undergrad career", "apply_url": "https://submit.uvm.edu/#freeformCompetitionDetail/2044017", "how_to_apply": "SURF 2027 common application (submit.uvm.edu)", "contact": "FOUR office", "contact_email": "FOUR@uvm.edu", "open_to": "Honors College", "sponsor_required": "Yes", "gpa_min": "", "citizenship_required": "No", "last_checked": "Dec 7, 2026 (AI-compiled; not yet staff-verified)"}, {"id": "surf-gms", "name": "SURF: Green Mountain Scholar", "funder": "FOUR + Center for Research on Vermont", "funder_type": "FOUR (central)", "term": "Summer", "purpose": "Research", "amount": "$4,500 stipend + up to $500 expenses", "amount_max": 5000, "deadline": "Mar 5, 2027 (SURF common app; opens Jan 11, 2027)", "deadline_sort": "2027-03-05", "deadline_status": "Confirmed 2027", "eligibility": "Best Vermont-focused proposal", "link": "https://www.uvm.edu/cas/vermontresearch", "notes": "Max two major FOUR awards ($4k+) per undergrad career", "apply_url": "https://submit.uvm.edu/#freeformCompetitionDetail/2044017", "how_to_apply": "SURF 2027 common application (submit.uvm.edu)", "contact": "FOUR office", "contact_email": "FOUR@uvm.edu", "open_to": "All", "sponsor_required": "Yes", "gpa_min": "", "citizenship_required": "No", "last_checked": "Dec 7, 2026 (AI-compiled; not yet staff-verified)"}, {"id": "surf-gund", "name": "SURF: Gund Institute Summer Research Award", "funder": "Gund Institute for Environment", "funder_type": "Institute/Center", "term": "Summer", "purpose": "Research", "amount": "$4,500 stipend + up to $500 expenses", "amount_max": 5000, "deadline": "Mar 5, 2027 (SURF common app; opens Jan 11, 2027)", "deadline_sort": "2027-03-05", "deadline_status": "Confirmed 2027", "eligibility": "Environmental component; Gund Fellow/Affiliate supervisor; 2 awards", "link": "https://uvm.edu/gund/undergraduate-research-awards", "notes": "Advisor can access extra $500 the following academic year; Max two major FOUR awards ($4k+) per undergrad career", "apply_url": "https://submit.uvm.edu/#freeformCompetitionDetail/2044017", "how_to_apply": "SURF 2027 common application (submit.uvm.edu)", "contact": "FOUR (application); Gund Institute: gund@uvm.edu", "contact_email": "FOUR@uvm.edu", "open_to": "All", "sponsor_required": "Yes", "gpa_min": "", "citizenship_required": "No", "last_checked": "Dec 7, 2026 (AI-compiled; not yet staff-verified)"}, {"id": "surf-hum", "name": "SURF: Humanities Center Summer Award", "funder": "UVM Humanities Center", "funder_type": "Institute/Center", "term": "Summer", "purpose": "Research", "amount": "$4,500 stipend + up to $500 expenses", "amount_max": 5000, "deadline": "Mar 5, 2027 (SURF common app; opens Jan 11, 2027)", "deadline_sort": "2027-03-05", "deadline_status": "Confirmed 2027", "eligibility": "2 awards: one humanities, one creative arts", "link": "https://www.uvm.edu/humanitiescenter/summer-undergraduate-research-fellows-surf", "notes": "Max two major FOUR awards ($4k+) per undergrad career", "apply_url": "https://submit.uvm.edu/#freeformCompetitionDetail/2044017", "how_to_apply": "SURF 2027 common application (submit.uvm.edu)", "contact": "FOUR office", "contact_email": "FOUR@uvm.edu", "open_to": "All", "sponsor_required": "Yes", "gpa_min": "", "citizenship_required": "No", "last_checked": "Dec 7, 2026 (AI-compiled; not yet staff-verified)"}, {"id": "surf-spcoll", "name": "SURF: Special Collections Summer Scholar", "funder": "UVM Libraries Special Collections, via FOUR", "funder_type": "Institute/Center", "term": "Summer", "purpose": "Research", "amount": "$4,500 stipend + up to $500 expenses", "amount_max": 5000, "deadline": "Mar 5, 2027 (SURF common app; opens Jan 11, 2027)", "deadline_sort": "2027-03-05", "deadline_status": "Confirmed 2027", "eligibility": "Work in special collections, archives, or museum collections", "link": "https://www.uvm.edu/honorscollege/four/summer-undergraduate-research-fellowship-surf-program", "notes": "Max two major FOUR awards ($4k+) per undergrad career", "apply_url": "https://submit.uvm.edu/#freeformCompetitionDetail/2044017", "how_to_apply": "SURF 2027 common application (submit.uvm.edu)", "contact": "FOUR office", "contact_email": "FOUR@uvm.edu", "open_to": "All", "sponsor_required": "Yes", "gpa_min": "", "citizenship_required": "No", "last_checked": "Dec 7, 2026 (AI-compiled; not yet staff-verified)"}, {"id": "surf-jrc", "name": "SURF: Justice Research Center Summer Scholar", "funder": "Justice Research Center, via FOUR", "funder_type": "Institute/Center", "term": "Summer", "purpose": "Research", "amount": "$4,500 stipend + up to $500 expenses", "amount_max": 5000, "deadline": "Mar 5, 2027 (SURF common app; opens Jan 11, 2027)", "deadline_sort": "2027-03-05", "deadline_status": "Confirmed 2027", "eligibility": "Working with UVM's Justice Research Center", "link": "https://www.uvm.edu/honorscollege/four/summer-undergraduate-research-fellowship-surf-program", "notes": "Max two major FOUR awards ($4k+) per undergrad career", "apply_url": "https://submit.uvm.edu/#freeformCompetitionDetail/2044017", "how_to_apply": "SURF 2027 common application (submit.uvm.edu)", "contact": "FOUR office", "contact_email": "FOUR@uvm.edu", "open_to": "All", "sponsor_required": "Yes", "gpa_min": "", "citizenship_required": "No", "last_checked": "Dec 7, 2026 (AI-compiled; not yet staff-verified)"}, {"id": "surf-ocg", "name": "SURF: Our Common Ground Award", "funder": "FOUR", "funder_type": "FOUR (central)", "term": "Summer", "purpose": "Research; Community outreach", "amount": "$4,500 stipend + up to $500 expenses", "amount_max": 5000, "deadline": "Mar 5, 2027 (SURF common app; opens Jan 11, 2027)", "deadline_sort": "2027-03-05", "deadline_status": "Confirmed 2027", "eligibility": "Research embodying Our Common Ground values; 2 awards", "link": "https://www.uvm.edu/honorscollege/four/summer-undergraduate-research-fellowship-surf-program", "notes": "Max two major FOUR awards ($4k+) per undergrad career", "apply_url": "https://submit.uvm.edu/#freeformCompetitionDetail/2044017", "how_to_apply": "SURF 2027 common application (submit.uvm.edu)", "contact": "FOUR office", "contact_email": "FOUR@uvm.edu", "open_to": "All", "sponsor_required": "Yes", "gpa_min": "", "citizenship_required": "No", "last_checked": "Dec 7, 2026 (AI-compiled; not yet staff-verified)"}, {"id": "surf-sust", "name": "SURF: Sustainability Summer Fellowship", "funder": "UVM Sustainable Campus Fund, via FOUR", "funder_type": "Institute/Center", "term": "Summer", "purpose": "Research", "amount": "$4,500 stipend + up to $500 expenses", "amount_max": 5000, "deadline": "Mar 5, 2027 (SURF common app; opens Jan 11, 2027)", "deadline_sort": "2027-03-05", "deadline_status": "Confirmed 2027", "eligibility": "Any field; energy, water, food, waste, transport, green tech, etc.", "link": "https://www.uvm.edu/sustainabilityoffice/innovative-research-track", "notes": "Max two major FOUR awards ($4k+) per undergrad career", "apply_url": "https://submit.uvm.edu/#freeformCompetitionDetail/2044017", "how_to_apply": "SURF 2027 common application (submit.uvm.edu)", "contact": "FOUR office", "contact_email": "FOUR@uvm.edu", "open_to": "All", "sponsor_required": "Yes", "gpa_min": "", "citizenship_required": "No", "last_checked": "Dec 7, 2026 (AI-compiled; not yet staff-verified)"}, {"id": "food-surf", "name": "Food Systems Undergraduate Research Fellow (FOOD SURF)", "funder": "Food Systems Research Institute (USDA-ARS funded)", "funder_type": "Institute/Center", "term": "Summer", "purpose": "Research", "amount": "$4,500 stipend + up to $1,500 research expenses", "amount_max": 6000, "deadline": "Mar 5, 2027 (SURF common app; opens Jan 11, 2027)", "deadline_sort": "2027-03-05", "deadline_status": "Confirmed 2027", "eligibility": "UVM undergrads; food systems research relevant to VT/Northeast; shares SURF application", "link": "https://www.uvm.edu/cals/food-systems-research/food-systems-undergraduate-research-fellows", "notes": "Unfunded applicants automatically considered for SURF", "apply_url": "https://submit.uvm.edu/#freeformCompetitionDetail/2044017", "how_to_apply": "SURF 2027 common application (submit.uvm.edu)", "contact": "Food Systems Research Center (FOUR for the SURF application)", "contact_email": "foodsys@uvm.edu", "open_to": "All", "sponsor_required": "Yes", "gpa_min": "", "citizenship_required": "No", "last_checked": "Dec 7, 2026 (AI-compiled; not yet staff-verified)"}, {"id": "simon-fellow", "name": "Simon Family Fellowship", "funder": "Simon Family, via FOUR", "funder_type": "Donor-funded", "term": "Summer + Academic year", "purpose": "Community outreach; Research", "amount": "$6,000 (split stipend / research expenses); 3-5 awards", "amount_max": 6000, "deadline": "Apr 1, 2027, 11:59 pm", "deadline_sort": "2027-04-01", "deadline_status": "Confirmed 2027", "eligibility": "Student-designed community-based research with a community partner", "link": "https://www.uvm.edu/honorscollege/four/simon-family-public-research-fellowship", "notes": "Summer stipend; work often continues into following academic year", "apply_url": null, "how_to_apply": "Application linked from the Simon Awards page (2027 form not yet posted there)", "contact": "Melissa Parr, Asst. Director for Undergraduate Research", "contact_email": "FOUR@uvm.edu", "open_to": "All", "sponsor_required": "Yes", "gpa_min": "", "citizenship_required": "No", "last_checked": "Dec 7, 2026 (AI-compiled; not yet staff-verified)"}, {"id": "simon-pra", "name": "Simon Public Research Award", "funder": "Simon Family, via FOUR", "funder_type": "Donor-funded", "term": "Summer", "purpose": "Community outreach; Experiential/Internship", "amount": "$4,000 stipend", "amount_max": 4000, "deadline": "Apr 7, 2027, 11:59 pm", "deadline_sort": "2027-04-07", "deadline_status": "Confirmed 2027", "eligibility": "Student fills a faculty-proposed research internship with a community partner", "link": "https://www.uvm.edu/honorscollege/four/simon-family-public-research-fellowship", "notes": "", "apply_url": null, "how_to_apply": "Application linked from the Simon Awards page (2027 form not yet posted there)", "contact": "Melissa Parr, Asst. Director for Undergraduate Research", "contact_email": "FOUR@uvm.edu", "open_to": "All", "sponsor_required": "Yes", "gpa_min": "", "citizenship_required": "No", "last_checked": "Dec 7, 2026 (AI-compiled; not yet staff-verified)"}, {"id": "aple", "name": "APLE Award (CAS)", "funder": "CAS Academic Programs for Learning & Engagement", "funder_type": "College", "term": "Academic year", "purpose": "Research", "amount": "Up to $500", "amount_max": 500, "deadline": "Feb 15 (spring) / Oct 31 (fall)", "deadline_sort": "2027-02-15", "deadline_status": "Recurring annual date", "eligibility": "CAS students; credit-bearing research or creative activity", "link": "https://www.uvm.edu/cas/research-funding", "notes": "Expenses only", "apply_url": "https://submit.uvm.edu/", "how_to_apply": "CAS 'Apply' link goes to submit.uvm.edu (search for APLE)", "contact": "College of Arts & Sciences", "contact_email": "cas@uvm.edu", "open_to": "CAS", "sponsor_required": "Not stated", "gpa_min": "", "citizenship_required": "No", "last_checked": "Dec 7, 2026 (AI-compiled; not yet staff-verified)"}, {"id": "suiter", "name": "Ronald Suiter Prize (CAS)", "funder": "College of Arts & Sciences", "funder_type": "College", "term": "Academic year", "purpose": "Travel/Presentation", "amount": "Up to $1,000 each; 6 per year", "amount_max": 1000, "deadline": "Feb 15 (spring) / Oct 31 (fall)", "deadline_sort": "2027-02-15", "deadline_status": "Recurring annual date", "eligibility": "CAS undergrad and/or grad students", "link": "https://www.uvm.edu/cas/research-funding", "notes": "Conferences, seminars, workshops", "apply_url": "https://uvm.infoready4.com/#competitionDetail/1948087", "how_to_apply": "InfoReady competition", "contact": "College of Arts & Sciences", "contact_email": "cas@uvm.edu", "open_to": "CAS", "sponsor_required": "Not stated", "gpa_min": "", "citizenship_required": "No", "last_checked": "Dec 7, 2026 (AI-compiled; not yet staff-verified)"}, {"id": "aple-summer", "name": "APLE Summer Stipend (CAS)", "funder": "CAS Academic Programs for Learning & Engagement", "funder_type": "College", "term": "Summer", "purpose": "Research", "amount": "300 hours at Vermont minimum wage", "amount_max": null, "deadline": "Apr 1", "deadline_sort": "2027-04-01", "deadline_status": "Recurring annual date", "eligibility": "CAS students", "link": "https://www.uvm.edu/cas/research-funding", "notes": "Paid as wages, not a stipend", "apply_url": "https://submit.uvm.edu/", "how_to_apply": "CAS 'Apply' link goes to submit.uvm.edu (search for APLE)", "contact": "College of Arts & Sciences", "contact_email": "cas@uvm.edu", "open_to": "CAS", "sponsor_required": "Not stated", "gpa_min": "", "citizenship_required": "No", "last_checked": "Dec 7, 2026 (AI-compiled; not yet staff-verified)"}, {"id": "cas-intern", "name": "CAS Summer Internship Scholarship", "funder": "College of Arts & Sciences (donor funds)", "funder_type": "College", "term": "Summer", "purpose": "Experiential/Internship", "amount": "Up to $4,500", "amount_max": 4500, "deadline": "Apr 20, 2026 (2026 cycle; page says check back spring 2027)", "deadline_sort": "2027-04-20", "deadline_status": "2026 date; 2027 not posted", "eligibility": "CAS students returning in fall; unpaid/underpaid internship; financial need", "link": "https://site.uvm.edu/cas-experiential-learning/cas-internships/cas-summer-internship-scholarships/", "notes": "Covers living expenses; CAS students apply here, not Career Center", "apply_url": null, "how_to_apply": "Separate CAS application on the CAS internship page", "contact": "CAS Discovery office (Kelly Bureau, kelly.bureau@uvm.edu, for award-maximum questions)", "contact_email": "cas.discovery@uvm.edu", "open_to": "CAS", "sponsor_required": "No", "gpa_min": "", "citizenship_required": "No", "last_checked": "Dec 8, 2026 (AI-compiled; not yet staff-verified)"}, {"id": "higgins", "name": "Dan Higgins Community-Engaged Arts & Humanities Award", "funder": "School of the Arts (Higgins Fund)", "funder_type": "College", "term": "Academic year", "purpose": "Community outreach", "amount": "Up to $2,000", "amount_max": 2000, "deadline": "Announced each academic year", "deadline_sort": null, "deadline_status": "Not posted", "eligibility": "Enrolled UVM undergrad or grad students; arts/humanities project with non-academic communities", "link": "https://www.uvm.edu/cas/soa/dan-higgins-community-engaged-arts-and-humanities-award", "notes": "Funds usable over three semesters", "apply_url": null, "how_to_apply": "See program page", "contact": "Pamela Fraser, Vice-Director, School of the Arts", "contact_email": "Pamela.Fraser@uvm.edu", "open_to": "All", "sponsor_required": "Not stated", "gpa_min": "", "citizenship_required": "No", "last_checked": "Dec 7, 2026 (AI-compiled; not yet staff-verified)"}, {"id": "cems-surf", "name": "CEMS Summer REU", "funder": "CEMS Dean's Office + faculty grant", "funder_type": "College", "term": "Summer", "purpose": "Research", "amount": "$6,000 stipend", "amount_max": 6000, "deadline": "Mar 2, 2026 (2026 cycle; opened Jan 19)", "deadline_sort": "2027-03-02", "deadline_status": "2026 date; 2027 not posted", "eligibility": "Full-time CEMS undergrads; sophomores/juniors preferred; faculty mentor pays half", "link": "https://www.uvm.edu/cems/research-experience-undergraduates", "notes": "Apply via Handshake", "apply_url": "https://uvm.joinhandshake.com/jobs/10625266", "how_to_apply": "Handshake job #10625266 (2026 posting; check for 2027)", "contact": "CEMS", "contact_email": "info@cems.uvm.edu", "open_to": "CEMS", "sponsor_required": "Yes", "gpa_min": "", "citizenship_required": "No", "last_checked": "Dec 7, 2026 (AI-compiled; not yet staff-verified)"}, {"id": "cems-ay", "name": "CEMS Academic-Year REU", "funder": "CEMS departments", "funder_type": "College", "term": "Academic year", "purpose": "Research", "amount": "~$600-$750 per semester (varies by dept.)", "amount_max": 750, "deadline": "Set by department (e.g., Math: Aug 15 / Jan 1; Physics: Oct 1-15)", "deadline_sort": null, "deadline_status": "Varies", "eligibility": "CEMS juniors, seniors, exceptional sophomores", "link": "https://www.uvm.edu/cems/research-experience-undergraduates", "notes": "Renewable by semester", "apply_url": null, "how_to_apply": "Submit resume + research statement to your department chair", "contact": "Your department chair; CEMS general", "contact_email": "info@cems.uvm.edu", "open_to": "CEMS", "sponsor_required": "Yes", "gpa_min": "", "citizenship_required": "No", "last_checked": "Dec 7, 2026 (AI-compiled; not yet staff-verified)"}, {"id": "barrett", "name": "Richard Barrett Scholars Program", "funder": "Barrett Foundation (CEMS)", "funder_type": "Donor-funded", "term": "Summer + Academic year", "purpose": "Research", "amount": "Not posted on program page", "amount_max": null, "deadline": "Mar 9, 2026 (2026 cycle)", "deadline_sort": "2027-03-09", "deadline_status": "2026 date; 2027 not posted", "eligibility": "Full-time UVM engineering undergrads; environmental-impact research; sophomores/juniors prioritized", "link": "https://www.uvm.edu/cems/richard-barrett-scholars-program", "notes": "Semester + summer research; apply via Handshake", "apply_url": "https://uvm.joinhandshake.com/jobs/10625223", "how_to_apply": "Handshake job #10625223 (2026 posting; check for 2027)", "contact": "CEMS", "contact_email": "info@cems.uvm.edu", "open_to": "CEMS", "sponsor_required": "Not stated", "gpa_min": "", "citizenship_required": "No", "last_checked": "Dec 7, 2026 (AI-compiled; not yet staff-verified)"}, {"id": "vtsgc", "name": "Vermont Space Grant REU", "funder": "Vermont Space Grant Consortium (NASA)", "funder_type": "External agency at UVM", "term": "Summer + Academic year", "purpose": "Research", "amount": "$6,000 stipend + up to $1,000 research travel", "amount_max": 7000, "deadline": "Next cycle not posted (2026-27 closed; notices late April)", "deadline_sort": null, "deadline_status": "Not posted", "eligibility": "U.S. citizens, full-time STEM undergrads at a Vermont college; NASA-relevant research", "link": "https://www.uvm.edu/spacegrant/vtsgc-research-experience-undergraduates-reu", "notes": "Up to 12 months, June-May", "apply_url": null, "how_to_apply": "See program page", "contact": "Ellen Brennan, Asst. Director, VT Space Grant", "contact_email": "Ellen.Brennan@uvm.edu", "open_to": "All", "sponsor_required": "Not stated", "gpa_min": "", "citizenship_required": "Yes", "last_checked": "Dec 7, 2026 (AI-compiled; not yet staff-verified)"}, {"id": "cancer", "name": "UVM Cancer Center Summer Research Fellowship", "funder": "UVM Cancer Center (Larner)", "funder_type": "Institute/Center", "term": "Summer", "purpose": "Research", "amount": "Up to $4,500 stipend", "amount_max": 4500, "deadline": "Application opens Jan 2027; prior deadline Mar 18", "deadline_sort": null, "deadline_status": "Not posted", "eligibility": "UVM undergrads with a Cancer Center member mentor; cancer-focused project", "link": "https://www.uvm.edu/larnermed/uvmcancercenter/summer-research-fellowship", "notes": "8 weeks full-time, June-Aug", "apply_url": "https://go.uvm.edu/uvmccsrf", "how_to_apply": "Cancer Center fellowship link (opens Jan 2027)", "contact": "UVM Cancer Center research training", "contact_email": "crtec@med.uvm.edu", "open_to": "All", "sponsor_required": "Yes", "gpa_min": "", "citizenship_required": "No", "last_checked": "Dec 7, 2026 (AI-compiled; not yet staff-verified)"}, {"id": "envs", "name": "Environmental Program Summer Research Award", "funder": "UVM Environmental Program", "funder_type": "Institute/Center", "term": "Summer", "purpose": "Research", "amount": "$3,000 (stipend and/or expenses)", "amount_max": 3000, "deadline": "Apr 9, 5:00 pm", "deadline_sort": "2027-04-09", "deadline_status": "Recurring annual date", "eligibility": "UVM undergrads doing environmental research with a UVM faculty supervisor; ENVS majors preferred", "link": "https://www.uvm.edu/environmentalprogram/envs-summer-research-awards", "notes": "Some awards reserved for UVM Natural Areas", "apply_url": null, "how_to_apply": "'Apply Here' portal on the program page", "contact": "No contact posted on program page", "contact_email": null, "open_to": "All", "sponsor_required": "Yes", "gpa_min": "", "citizenship_required": "No", "last_checked": "Dec 7, 2026 (AI-compiled; not yet staff-verified)"}, {"id": "worley", "name": "Ian Worley Award", "funder": "UVM Environmental Program (Simpson gift)", "funder_type": "Donor-funded", "term": "Not specified", "purpose": "Research; Experiential/Internship; Community outreach", "amount": "Not posted", "amount_max": null, "deadline": "Not posted", "deadline_sort": null, "deadline_status": "Not posted", "eligibility": "Undergraduates; projects beyond the classroom", "link": "https://www.uvm.edu/environmentalprogram/ian-worley-award", "notes": "Research, conservation, art, journalism, activism, community partnership", "apply_url": null, "how_to_apply": "See program page", "contact": "UVM Natural Areas", "contact_email": "natural.areas@uvm.edu", "open_to": "All", "sponsor_required": "Not stated", "gpa_min": "", "citizenship_required": "No", "last_checked": "Dec 7, 2026 (AI-compiled; not yet staff-verified)"}, {"id": "ax", "name": "Agroecology Extension (AX) Summer Research Fellowship", "funder": "Institute for Agroecology / UVM Extension / CALS", "funder_type": "Institute/Center", "term": "Summer", "purpose": "Research; Experiential/Internship", "amount": "$4,500 stipend + on-campus housing + research expenses", "amount_max": 4500, "deadline": "Rolling (2026 closed; next not posted)", "deadline_sort": null, "deadline_status": "Rolling", "eligibility": "Undergrad U.S. citizens/nationals from any college, including UVM", "link": "https://www.uvm.edu/instituteforagroecology/agroecology-extension-ax-summer-research-fellowship", "notes": "10-week program", "apply_url": null, "how_to_apply": "See program page", "contact": "Emily Hoyler, Institute for Agroecology", "contact_email": "emily.hoyler@uvm.edu", "open_to": "All", "sponsor_required": "No", "gpa_min": "", "citizenship_required": "Yes", "last_checked": "Dec 7, 2026 (AI-compiled; not yet staff-verified)"}, {"id": "dedrick", "name": "Gilman T. Dedrick Award", "funder": "CALS (Dedrick gift)", "funder_type": "Donor-funded", "term": "Summer", "purpose": "Research; Experiential/Internship", "amount": "$2,500 (1 award)", "amount_max": 2500, "deadline": "Mar 26, 2027", "deadline_sort": "2027-03-26", "deadline_status": "Confirmed 2027", "eligibility": "CALS undergrads; 1+ summer research credit; 3.0 GPA; diversified agriculture (animal preference)", "link": "https://www.uvm.edu/cals/scholarships-grants-and-awards", "notes": "", "apply_url": "https://qualtrics.uvm.edu/jfe/form/SV_3P1PvIPa7nU2D1Y", "how_to_apply": "CALS Qualtrics form", "contact": "CALS Student Services", "contact_email": "calsstudentservices@uvm.edu", "open_to": "CALS", "sponsor_required": "Not stated", "gpa_min": "3.0", "citizenship_required": "No", "last_checked": "Dec 7, 2026 (AI-compiled; not yet staff-verified)"}, {"id": "fuse", "name": "CALS FUSE Grant", "funder": "CALS Dean's Office", "funder_type": "College", "term": "Academic year", "purpose": "Travel/Presentation; Experiential/Internship", "amount": "Up to $250 (dept./PI must match 100%)", "amount_max": 250, "deadline": "Rolling", "deadline_sort": null, "deadline_status": "Rolling", "eligibility": "CALS majors; 2.5 GPA; one per year", "link": "https://www.uvm.edu/cals/scholarships-grants-and-awards", "notes": "Conferences, research projects, alt breaks, leadership seminars", "apply_url": "https://qualtrics.uvm.edu/jfe/form/SV_etEvazRiWd5Heui", "how_to_apply": "CALS Qualtrics form", "contact": "CALS Student Services", "contact_email": "calsstudentservices@uvm.edu", "open_to": "CALS", "sponsor_required": "Not stated", "gpa_min": "2.5", "citizenship_required": "No", "last_checked": "Dec 7, 2026 (AI-compiled; not yet staff-verified)"}, {"id": "hopp", "name": "Richard & Susan Hopp Memorial Award", "funder": "Nutrition & Food Sciences Dept.", "funder_type": "Department", "term": "Summer", "purpose": "Research; Experiential/Internship", "amount": "Up to 3 credits summer tuition + $400/credit stipend", "amount_max": 1200, "deadline": "Apr 12, 2026 (2026 cycle)", "deadline_sort": "2027-04-12", "deadline_status": "2026 date; 2027 not posted", "eligibility": "NFS majors with a summer research, internship, or practicum", "link": "https://www.uvm.edu/cals/nfs/news/2026-richard-and-susan-hopp-memorial-award-announcement", "notes": "Amount max reflects stipend only ($1,200), not tuition", "apply_url": null, "how_to_apply": "See program page", "contact": "Dr. Todd Pritchard, Nutrition & Food Sciences", "contact_email": "Todd.Pritchard@uvm.edu", "open_to": "CALS", "sponsor_required": "Not stated", "gpa_min": "", "citizenship_required": "No", "last_checked": "Dec 7, 2026 (AI-compiled; not yet staff-verified)"}, {"id": "rsenr-fund", "name": "Rubenstein School Internship Fund", "funder": "Rubenstein School (donors)", "funder_type": "College", "term": "Summer + Academic year", "purpose": "Experiential/Internship; Research", "amount": "Up to $1,750/semester or $3,500/summer", "amount_max": 3500, "deadline": "Rolling (summer reviewed from mid-March)", "deadline_sort": null, "deadline_status": "Rolling", "eligibility": "RSENR students in credit-bearing unpaid/underpaid internship or research; 1st/2nd-years prioritized", "link": "https://www.uvm.edu/rsenr/rubenstein-school-internship-fund", "notes": "Covers living costs, not salary", "apply_url": null, "how_to_apply": "Email resume, letter of interest and budget to Sarah.Mell@uvm.edu", "contact": "Sarah Mell, Rubenstein School", "contact_email": "sarah.mell@uvm.edu", "open_to": "Rubenstein", "sponsor_required": "Not stated", "gpa_min": "", "citizenship_required": "No", "last_checked": "Dec 7, 2026 (AI-compiled; not yet staff-verified)"}, {"id": "perennial", "name": "Rubenstein Perennial Summer Internship", "funder": "Rubenstein School", "funder_type": "College", "term": "Summer", "purpose": "Experiential/Internship", "amount": "Paid (amount not posted)", "amount_max": null, "deadline": "Early Feb 2027 (postings mid-Dec 2026)", "deadline_sort": null, "deadline_status": "Not posted", "eligibility": "RSENR sophomores/juniors; not May 2027 grads", "link": "https://www.uvm.edu/rsenr/perennial-internship-program", "notes": "12-week, credit-bearing", "apply_url": null, "how_to_apply": "See program page", "contact": "Sarah Mell, Rubenstein School", "contact_email": "sarah.mell@uvm.edu", "open_to": "Rubenstein", "sponsor_required": "No", "gpa_min": "", "citizenship_required": "No", "last_checked": "Dec 7, 2026 (AI-compiled; not yet staff-verified)"}, {"id": "career", "name": "UVM Summer Internship Scholarship", "funder": "UVM Career Center (McAneny, Fishman, Caruccio & other funds)", "funder_type": "Career Center", "term": "Summer", "purpose": "Experiential/Internship", "amount": "Set by committee per award", "amount_max": null, "deadline": "Apr 20, 2026 (2026 cycle; opened Feb 3)", "deadline_sort": "2027-04-20", "deadline_status": "2026 date; 2027 not posted", "eligibility": "Returning undergrads; internship 200+ hrs paying < $2,800; enrolled in summer credit", "link": "https://www.uvm.edu/career/internship-scholarships", "notes": "CAS students apply through CAS instead. Honors College students are automatically also considered for the Honors College Career Development Award.", "apply_url": null, "how_to_apply": "Application on Career Center page (opens ~Feb)", "contact": "UVM Career Center", "contact_email": "internshipscholarship@uvm.edu", "open_to": "All", "sponsor_required": "No", "gpa_min": "", "citizenship_required": "No", "last_checked": "Dec 7, 2026 (AI-compiled; not yet staff-verified)"}, {"id": "chem", "name": "Chemistry Dept. Summer Research Fellowships (Kuehne, Women in Chemistry, Krapcho)", "funder": "Chemistry Dept. (donor funds)", "funder_type": "Department", "term": "Summer", "purpose": "Research", "amount": "Not posted", "amount_max": null, "deadline": "Not posted (contact Chemistry@uvm.edu)", "deadline_sort": null, "deadline_status": "Not posted", "eligibility": "Chemistry/biochemistry majors; Kuehne: organic chemistry; Women in Chemistry: female chemistry majors", "link": "https://www.uvm.edu/cas/chemistry/funded-research-opportunities", "notes": "Three named funds; amounts and deadlines not posted", "apply_url": null, "how_to_apply": "See program page", "contact": "Chemistry Dept.", "contact_email": "Chemistry@uvm.edu", "open_to": "CAS", "sponsor_required": "Not stated", "gpa_min": "", "citizenship_required": "No", "last_checked": "Dec 7, 2026 (AI-compiled; not yet staff-verified)"}]}</script>
+<script>
+(function () {
+  "use strict";
+  var DATA = JSON.parse(document.getElementById("data").textContent).rows;
+  var PURPOSES = ["Research", "Experiential/Internship", "Community outreach", "Travel/Presentation"];
+  var $ = function (id) { return document.getElementById(id); };
+  var split = function (s) { return String(s || "").split(";").map(function (x) { return x.trim(); }).filter(Boolean); };
+  var el = function (tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  var isUrl = function (u) { return /^https?:\/\//.test(u || ""); };
+  var MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  var fmtDate = function (iso) { var p = iso.split("-"); return MONTHS[+p[1] - 1] + " " + (+p[2]) + ", " + p[0]; };
+  var todayISO = (function () { var d = new Date(); var m = String(d.getMonth() + 1).padStart(2, "0"); var dd = String(d.getDate()).padStart(2, "0"); return d.getFullYear() + "-" + m + "-" + dd; })();
+  var daysUntil = function (iso) { return Math.round((Date.parse(iso + "T00:00:00Z") - Date.parse(todayISO + "T00:00:00Z")) / 864e5); };
+  var asc = function (a, b) { return a < b ? -1 : a > b ? 1 : 0; };
+
+  var S = { q: "", open: "", restr: "", term: "", purpose: "", ftype: "", funder: "", status: "", sort: "deadline" };
+
+  // Summary
+  var count = function (f) { return DATA.filter(f).length; };
+  $("t-total").textContent = DATA.length;
+  $("t-summer").textContent = count(function (r) { return r.term === "Summer"; });
+  $("t-ay").textContent = count(function (r) { return r.term === "Academic year"; });
+  $("t-both").textContent = count(function (r) { return r.term === "Summer + Academic year"; });
+  $("t-rolling").textContent = count(function (r) { return r.deadline_status === "Rolling"; });
+  var funders = new Set(DATA.map(function (r) { return r.funder; })).size;
+  var confirmed = count(function (r) { return r.deadline_status === "Confirmed 2027"; });
+  var nextConf = DATA.filter(function (r) { return r.deadline_status === "Confirmed 2027" && r.deadline_sort && r.deadline_sort >= todayISO; })
+    .sort(function (a, b) { return asc(a.deadline_sort, b.deadline_sort); })[0];
+  var lede = $("lede");
+  lede.append("UVM lists ", el("b", null, String(DATA.length)), " internal funding opportunities for undergraduates from ",
+    el("b", null, String(funders)), " funders. ", el("b", null, String(confirmed)), " have a confirmed 2027 deadline so far");
+  if (nextConf) lede.append("; the next is ", el("b", null, nextConf.name), " on ", el("b", null, fmtDate(nextConf.deadline_sort)), ".");
+  else lede.append(".");
+
+  // Funder options
+  Array.from(new Set(DATA.map(function (r) { return r.funder; }))).sort(asc).forEach(function (f) { $("f-funder").append(new Option(f, f)); });
+
+  // Purpose bars
+  function drawBars() {
+    var counts = PURPOSES.map(function (p) { return { p: p, n: count(function (r) { return split(r.purpose).indexOf(p) >= 0; }) }; });
+    var max = Math.max.apply(null, counts.map(function (c) { return c.n; })) || 1;
+    var box = $("bars"); box.textContent = "";
+    counts.forEach(function (c) {
+      var b = el("button", "bar-row" + (S.purpose && S.purpose !== c.p ? " dim" : ""));
+      b.type = "button";
+      b.setAttribute("aria-pressed", S.purpose === c.p ? "true" : "false");
+      b.title = c.p + ": " + c.n + " opportunities";
+      var track = el("div", "bar-track");
+      var pct = (c.n / max) * 85;
+      var fill = el("div", "bar-fill"); fill.style.width = pct + "%";
+      var val = el("span", "bar-val", String(c.n)); val.style.left = "calc(" + pct + "% + 6px)";
+      track.append(fill, val);
+      b.append(el("span", "bar-label", c.p), track);
+      b.addEventListener("click", function () { S.purpose = S.purpose === c.p ? "" : c.p; $("f-purpose").value = S.purpose; render(); });
+      box.append(b);
+    });
+  }
+
+  // Upcoming deadlines
+  (function drawNext() {
+    var up = DATA.filter(function (r) { return r.deadline_sort && r.deadline_sort >= todayISO; })
+      .sort(function (a, b) { return asc(a.deadline_sort, b.deadline_sort) || asc(a.name, b.name); });
+    var seen = {}, items = [];
+    up.forEach(function (r) {
+      var key = (r.name.indexOf("SURF:") === 0 || r.id === "food-surf") ? "surf" : r.id;
+      if (seen[key]) return; seen[key] = 1;
+      items.push({ r: r, label: key === "surf" ? "SURF program (all 11 awards incl. FOOD SURF)" : r.name });
+    });
+    var ul = $("next");
+    items.slice(0, 9).forEach(function (it) {
+      var li = el("li"); var old = it.r.deadline_status.indexOf("2026") === 0;
+      li.append(el("span", null, it.label),
+        el("span", "when" + (old ? " warn" : ""), fmtDate(it.r.deadline_sort) + (old ? " (2026 date)" : "") + " · " + daysUntil(it.r.deadline_sort) + " days"));
+      ul.append(li);
+    });
+    if (!items.length) ul.append(el("li", null, "No upcoming fixed deadlines listed."));
+  })();
+
+  function filtered() {
+    var q = S.q.trim().toLowerCase();
+    var rows = DATA.filter(function (r) {
+      var t = r.term || "", ot = r.open_to || "All";
+      if (S.term === "summer-only" && t !== "Summer") return false;
+      if (S.term === "ay-only" && t !== "Academic year") return false;
+      if (S.term === "both" && t !== "Summer + Academic year") return false;
+      if (S.term === "any-summer" && t.indexOf("Summer") < 0) return false;
+      if (S.term === "any-ay" && t.indexOf("Academic year") < 0) return false;
+      if (S.purpose && split(r.purpose).indexOf(S.purpose) < 0) return false;
+      if (S.ftype && r.funder_type !== S.ftype) return false;
+      if (S.funder && r.funder !== S.funder) return false;
+      if (S.status && r.deadline_status !== S.status) return false;
+      if ((S.open === "All" || S.open === "Other") && ot !== "All") return false;
+      if (S.open && S.open !== "All" && S.open !== "Other" && ot !== "All" && ot !== S.open) return false;
+      if (S.restr === "no-sponsor" && r.sponsor_required === "Yes") return false;
+      if (S.restr === "no-gpa" && r.gpa_min) return false;
+      if (S.restr === "no-cit" && r.citizenship_required === "Yes") return false;
+      if (q && [r.name, r.funder, r.eligibility, r.notes, r.purpose, r.amount, r.open_to].join(" ").toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    });
+    var rank = { "Rolling": 1, "Varies": 2, "Not posted": 3 };
+    var cmp = {
+      deadline: function (a, b) { return ((a.deadline_sort ? 0 : 1) - (b.deadline_sort ? 0 : 1)) || asc(a.deadline_sort || "", b.deadline_sort || "") || ((rank[a.deadline_status] || 0) - (rank[b.deadline_status] || 0)) || asc(a.name, b.name); },
+      amount: function (a, b) { return ((a.amount_max == null) - (b.amount_max == null)) || ((b.amount_max || 0) - (a.amount_max || 0)) || asc(a.name, b.name); },
+      name: function (a, b) { return asc(a.name.replace(/^SURF: /, ""), b.name.replace(/^SURF: /, "")); },
+      funder: function (a, b) { return asc(a.funder, b.funder) || asc(a.name, b.name); }
+    }[S.sort];
+    return rows.slice().sort(cmp);
+  }
+
+  function link(href, text, cls) { var a = el("a", cls, text); a.href = href; a.target = "_blank"; a.rel = "noopener"; return a; }
+
+  function renderRows() {
+    var rows = filtered(), tb = $("rows");
+    tb.textContent = "";
+    $("count").textContent = "Showing " + rows.length + " of " + DATA.length + " opportunities";
+    rows.forEach(function (r) {
+      var tr = el("tr");
+      var td = function (cls) { var c = el("td", cls); tr.append(c); return c; };
+      var n = td("name");
+      n.append(isUrl(r.link) ? link(r.link, r.name) : document.createTextNode(r.name));
+      if (r.notes) n.append(el("span", "note", r.notes));
+      var ap = td("apply");
+      if (isUrl(r.apply_url)) ap.append(link(r.apply_url, "Apply ↗", "link primary"));
+      if (isUrl(r.link)) ap.append(link(r.link, "Program page ↗", "link"));
+      if (r.how_to_apply) ap.append(el("span", "note", r.how_to_apply));
+      td().textContent = r.term;
+      var p = td(); split(r.purpose).forEach(function (x) { p.append(el("span", "pill", x)); });
+      td().textContent = r.amount;
+      var dl = td(); dl.append(document.createTextNode(r.deadline), el("br"));
+      var s = r.deadline_status || "";
+      dl.append(el("span", "badge " + (s === "Confirmed 2027" ? "ok" : s.indexOf("2026") === 0 ? "warn" : "muted"), s));
+      var f = td(); f.textContent = r.funder; f.append(el("span", "note", r.funder_type));
+      var e = td("elig"), fw = el("div");
+      fw.append(el("span", "pill", (r.open_to || "All") === "All" ? "Open to all UVM undergrads" : r.open_to + " students only"));
+      if (r.sponsor_required === "Yes") fw.append(el("span", "pill", "Faculty sponsor required"));
+      if (r.gpa_min) fw.append(el("span", "pill", "GPA " + r.gpa_min + "+"));
+      if (r.citizenship_required === "Yes") fw.append(el("span", "pill", "U.S. citizens only"));
+      e.append(fw, document.createTextNode(r.eligibility || ""));
+      var ct = td("contact"), em = String(r.contact_email || "");
+      if (/^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(em)) { var a = el("a", null, em); a.href = "mailto:" + em; ct.append(a); }
+      if (r.contact) ct.append(el("span", "note", r.contact));
+      tb.append(tr);
+    });
+    if (!rows.length) { var tr = el("tr"), c = el("td", null, "No opportunities match these filters."); c.colSpan = 9; tr.append(c); tb.append(tr); }
+  }
+
+  function render() { drawBars(); renderRows(); }
+
+  [["f-q", "q", "input"], ["f-open", "open", "change"], ["f-restr", "restr", "change"], ["f-term", "term", "change"],
+   ["f-purpose", "purpose", "change"], ["f-ftype", "ftype", "change"], ["f-funder", "funder", "change"],
+   ["f-status", "status", "change"], ["f-sort", "sort", "change"]].forEach(function (b) {
+    $(b[0]).addEventListener(b[2], function () { S[b[1]] = $(b[0]).value; render(); });
+  });
+  $("f-reset").addEventListener("click", function () {
+    S = { q: "", open: "", restr: "", term: "", purpose: "", ftype: "", funder: "", status: "", sort: "deadline" };
+    ["f-q", "f-open", "f-restr", "f-term", "f-purpose", "f-ftype", "f-funder", "f-status"].forEach(function (id) { $(id).value = ""; });
+    $("f-sort").value = "deadline";
+    render();
+  });
+  render();
+})();
+</script>
+</body>
+</html>
